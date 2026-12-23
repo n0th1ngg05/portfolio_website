@@ -1,0 +1,6 @@
+node_modules
+dist
+.netlify
+.env
+_to_delete
+Claude outputs
