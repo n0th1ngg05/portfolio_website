@@ -19,4 +19,4 @@
 - The career timeline is laid out like an edit, with tracks, clips and a playhead at today.
 - Type is one family at medium weight. Size and brightness make the hierarchy, not boldness.
 
-**Build:** Vite, React, TypeScript, GSAP ScrollTrigger, one hand-written WebGL particle system (`src/field/`: 56,000 particles, 18,000 on phones), plain CSS. No backend. Without WebGL the name is plain white text and each project shows a flat diagram from `src/diagrams/`. Reduced motion shows the dust standing still.
+**Build:** Vite, React, TypeScript, GSAP ScrollTrigger, one hand-written WebGL particle system (`src/field/`: 70,000 particles, 22,000 on phones), plain CSS. No backend. Without WebGL the name is plain white text and each project shows a flat diagram from `src/diagrams/`. Reduced motion shows the dust standing still.

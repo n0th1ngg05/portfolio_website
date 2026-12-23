@@ -105,7 +105,8 @@ strong { font-weight: 560; }
   font-size: calc(100cqw / var(--em)); line-height: 0.82; letter-spacing: -0.045em; font-weight: 540; font-stretch: calc(var(--w) * 1%);
 }
 /* The dust draws the name; the real heading stays for readers, search and screens without WebGL. */
-.field .hero h1 { color: color-mix(in srgb, var(--accent) 60%, #000); opacity: calc(var(--formed, 0) * 0.42); mix-blend-mode: plus-lighter; }
+/* The dust writes the name. The real heading stays for screen readers and search, unseen. */
+.field .hero h1 { opacity: 0; }
 .creator .hero h1 { --w: 125; }
 .hero-copy {
   margin-top: clamp(26px, 4.4svh, 46px);

@@ -85,7 +85,7 @@ const makers: Record<string, Maker> = {
 
   name: (put, n, w, h, el) => {
     const css = getComputedStyle(el)
-    const letters = Math.round(n * 0.66)
+    const letters = Math.round(n * 0.77)
     const pad = 40
     // The heading hangs a little to the left so its ink meets the margin; the dust goes exactly margin to margin.
     const hang = -parseFloat(css.marginLeft)
@@ -102,7 +102,11 @@ const makers: Record<string, Maker> = {
       const k = ink / natural
       c.setTransform(k, 0, 0, 1, pad + box.actualBoundingBoxLeft * k, pad + h * 0.965)
       c.fillText(text, 0, 0)
-    }, (x, y) => put(x + hang / 2, y, spread(0.12), KIND.still, Math.min(0.8, Math.max(0, (y / h + 0.08) * 0.95))))
+    }, (x, y) => {
+      // One in five is dim and deep in colour: it fills the letters between the bright ones.
+      if (rnd() < 0.2) put(x + hang / 2, y, spread(0.12), KIND.still, 0.85, [0.3, 0, 0, 0])
+      else put(x + hang / 2, y, spread(0.12), KIND.still, Math.min(0.8, Math.max(0, (y / h + 0.08) * 0.95)))
+    })
     const middle = el.getBoundingClientRect().top + scrollY + h / 2
     const words = el.parentElement!.querySelector('.hero-copy')!.getBoundingClientRect().bottom + scrollY
     sea(put, n - letters, innerWidth, Math.max(words + 70, innerHeight * 0.64) - middle, innerHeight * 1.12 - middle)

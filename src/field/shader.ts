@@ -119,5 +119,5 @@ void main(){
   float a = 1. - smoothstep(mix(.55, .0, vSoft), 1., d);
   if (a < .01) discard;
   float l = max(vCol.r, max(vCol.g, vCol.b));
-  gl_FragColor = vec4(vCol*a, min(1., a*l));
+  gl_FragColor = vec4(vCol*a, min(1., a*l)*.62);
 }`

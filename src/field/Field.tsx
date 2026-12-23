@@ -63,7 +63,7 @@ export function Field({ side }: { side: Side }) {
 
     const still = reducedMotion()
     const small = innerWidth < 760
-    const N = small ? 18000 : 56000
+    const N = small ? 22000 : 70000
     const u = (n: string) => gl.getUniformLocation(program, n)
     const loc = {
       res: u('uRes'), o0: u('uO0'), o1: u('uO1'), look: u('uLook'), mouse: u('uMouse'), blast: u('uBlast'), mix: u('uMix'),
@@ -206,9 +206,6 @@ export function Field({ side }: { side: Side }) {
         mouse.y = mix(mouse.y, mouse.ty, k)
         mouse.on = mix(mouse.on, mouse.ton, k * 0.5)
         const o1 = centre(to)
-        // How much of the name is standing: lets a ghost of the real letters glow behind the dust.
-        const name = stops[to].shape === 'name' ? amount : to === 1 && !gather.on ? 1 - amount : 0
-        document.documentElement.style.setProperty('--formed', clamp(name * 2.5 - 1.5).toFixed(2))
         const eye = amount > 0.5 ? o1 : from
         // The eye looks at the cursor, or wanders if there isn't one.
         const lx = mouse.ton ? clamp((mouse.tx - eye[0]) / 420, -1, 1) : Math.sin(time * 0.6) * 0.7
