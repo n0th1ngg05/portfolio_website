@@ -12,6 +12,7 @@ export const person = {
   whatsapp: 'https://wa.me/918240253854',
   linkedin: 'https://www.linkedin.com/in/humza-ahmad-n0th1ng/',
   github: 'https://github.com/n0th1ngg05',
+  instagram: 'https://www.instagram.com/itz__hu_mz.a_a',
   resume: '/Humza_Ahmad_Resume.pdf',
   studio: 'https://nothingstudios.co.in',
 }

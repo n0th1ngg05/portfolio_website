@@ -15,6 +15,7 @@ export function Contact({ side }: { side: Side }) {
           <li><a href={person.phoneHref}>{person.phone}</a></li>
           <li><a href={person.linkedin} target="_blank" rel="noreferrer">LinkedIn</a></li>
           <li><a href={person.github} target="_blank" rel="noreferrer">GitHub</a></li>
+          <li><a href={person.instagram} target="_blank" rel="noreferrer">Instagram</a></li>
           <li>Kolkata, India</li>
         </ul>
       </div>
