@@ -4,6 +4,7 @@ import type { Side } from './content'
 import { gsap, reducedMotion, ScrollTrigger } from './lib/motion'
 import { Field } from './field/Field'
 import { usePointerLight } from './lib/pointer'
+import { Cursor } from './components/Cursor'
 import { TopBar } from './components/TopBar'
 import { Dock } from './components/Dock'
 import { Hero } from './components/Hero'
@@ -77,6 +78,7 @@ export function App() {
         <Timeline />
         <Contact side={side} />
       </main>
+      <Cursor />
     </div>
   )
 }

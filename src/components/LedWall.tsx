@@ -206,5 +206,5 @@ export function LedWall({ cue }: { cue: number }) {
     }
   }, [])
 
-  return <canvas ref={ref} className="ledwall" role="img" aria-label={`LED wall showing the word ${cues[cue].name}`} />
+  return <canvas ref={ref} className="ledwall" data-press role="img" aria-label={`LED wall showing the word ${cues[cue].name}`} />
 }

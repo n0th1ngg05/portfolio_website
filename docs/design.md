@@ -11,6 +11,7 @@
 **How it carries through**
 - The name always runs margin to margin: tall and narrow for the engineer, low and wide for the creator.
 - Words sit above or to the left, dust sits below or to the right, so text never competes with it.
+- The pointer is one bright speck of the dust: it sheds a trail, opens into a ring over anything you can press, and bursts on a click. Touch screens and reduced motion keep the normal pointer.
 - The cursor opens a hole in the dust, a click sends a ring through it, and the eye in V.I.E.W follows the cursor.
 - The switch lives in the header on the page's own margins. Tapping it scatters the dust, which gathers again in the other colour and the other width.
 - Each engineering project is explained by two forms the dust takes as you scroll: one brain, then a master and four workers; a queue at the lights, then the green; an eye, then a person past the fence; one server, then two pools without it; an outline, then the working KontrolPanel.

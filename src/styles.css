@@ -50,6 +50,10 @@ strong { font-weight: 560; }
     radial-gradient(70% 55% at 78% 104%, color-mix(in srgb, var(--accent-deep) 26%, transparent), transparent),
     radial-gradient(50% 45% at 8% -8%, color-mix(in srgb, var(--accent-deep) 17%, transparent), transparent);
 }
+/* The pointer: a speck of the same dust. The normal arrow hides only while the speck is showing. */
+.cursor { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 100; pointer-events: none; }
+.mote, .mote * { cursor: none !important; }
+
 .ghost { position: absolute; inset: 0; pointer-events: none; }
 
 /* Header: name, switch, links, on the same margins as the page. */
