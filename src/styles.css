@@ -290,6 +290,11 @@ h2 { font-size: clamp(2.5rem, 5.4vw, 5.2rem); line-height: 1; letter-spacing: -0
 .thread[aria-pressed='true']::before { background: linear-gradient(90deg, var(--pale), #fff); box-shadow: 0 0 18px 2px var(--accent); }
 .thread[aria-pressed='true']::after { background: #fff; box-shadow: 0 0 14px 3px var(--accent); }
 .playhead { position: absolute; top: 24px; bottom: 0; left: var(--label); width: calc((100% - var(--label)) * var(--now)); border-right: 1.5px solid var(--pale); pointer-events: none; transform: scaleX(0); transform-origin: left; transition: transform calc(var(--now) * var(--sweep)) linear; }
+/* The dust draws the grid, so the plain lines step back, and the words wait for it to stand. */
+.field .track { border-color: transparent; }
+.field .ruler span { border-color: transparent; }
+.threads .ruler span, .threads h3 { opacity: 0; transition: opacity 0.6s; }
+.seen .ruler span, .seen h3 { opacity: 1; }
 .seen .thread { opacity: 1; }
 .seen .thread::before, .seen .playhead { transform: none; }
 .history { display: none; }

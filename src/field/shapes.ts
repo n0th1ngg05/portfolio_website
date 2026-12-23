@@ -267,6 +267,39 @@ const makers: Record<string, Maker> = {
     }
   },
 
+  // The timeline's structure: a rule for every track, a line for every year, and a dim path where each thread will run.
+  threads: (put, n, w, h, el) => {
+    const box = el.getBoundingClientRect()
+    const x0 = box.left + w / 2, y0 = box.top + h / 2
+    const dots: [number, number, number, number, number][] = [] // x, y, tint, dim, size
+    const row = (x: number, y: number, length: number, gap: number, tint: number, dim: number, size: number) => {
+      for (let d = 0; d <= length; d += gap) dots.push([x - x0 + d, y - y0, tint, dim, size])
+    }
+    const tracks = [...el.querySelectorAll('.track')].map((t) => t.getBoundingClientRect())
+    const foot = tracks[tracks.length - 1].bottom
+    for (const t of tracks) row(t.left, t.top, t.width, 4, 0.5, 0.38, 1.6)
+    const lanes = el.querySelector('.ruler')!.getBoundingClientRect()
+    el.querySelectorAll('.ruler span').forEach((e) => {
+      const x = e.getBoundingClientRect().left
+      for (let y = lanes.top; y < foot; y += 5) dots.push([x - x0, y - y0, 0.6, y < lanes.bottom ? 0 : 0.5, 1.6])
+    })
+    el.querySelectorAll('.thread').forEach((e) => {
+      const b = e.getBoundingClientRect()
+      const y = b.top + 33
+      row(b.left, y, b.width, 4.5, 0.72, 0.05, 1.9)
+      for (let i = 0; i < 26; i++) {
+        const a = rnd() * TAU, d = Math.sqrt(rnd()) * 4
+        dots.push([b.left + 3 - x0 + Math.cos(a) * d, y - y0 + Math.sin(a) * d, 0.3, 0, 1.6])
+      }
+    })
+    for (const [x, y, tint, dim, size] of dots) put(x, y, 0, KIND.still, tint, [dim, 0, size, 0])
+    // A little dust hangs around the lines. The rest goes dark on arrival, so the lines stay fine.
+    for (let i = dots.length; i < n; i++) {
+      const [x, y] = dots[i % dots.length]
+      const near = i % 9 === 0
+      put(x + spread(near ? 16 : 3), y + spread(near ? 16 : 3), 0, KIND.still, 0.8, [near ? 0.8 : 1, 0, 1.4, 0])
+    }
+  },
   wave: (put, n, w, h, el) => {
     // Always below the last line of contact details.
     const words = el.querySelector('.contact-list')!.getBoundingClientRect().bottom - el.getBoundingClientRect().top - h / 2

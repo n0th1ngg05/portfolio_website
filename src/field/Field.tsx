@@ -67,7 +67,7 @@ export function Field({ side }: { side: Side }) {
     const u = (n: string) => gl.getUniformLocation(program, n)
     const loc = {
       res: u('uRes'), o0: u('uO0'), o1: u('uO1'), look: u('uLook'), mouse: u('uMouse'), blast: u('uBlast'), mix: u('uMix'),
-      time: u('uTime'), dpr: u('uDpr'), g0: u('uG0'), g1: u('uG1'), side: u('uSide'), scroll: u('uScroll'), halo: u('uHalo'), small: u('uSmall'), grain: u('uGrain'),
+      time: u('uTime'), dpr: u('uDpr'), g0: u('uG0'), g1: u('uG1'), side: u('uSide'), scroll: u('uScroll'), halo: u('uHalo'), flare: u('uFlare'), small: u('uSmall'), grain: u('uGrain'),
     }
     const buffer = (name: string, data: Float32Array | null) => {
       const b = gl.createBuffer()!
@@ -99,6 +99,8 @@ export function Field({ side }: { side: Side }) {
     // The change being played: from stop `a` (CLOUD: a loose scatter) to stop `b`, `t` of the way.
     const CLOUD = -2
     let play = { a: CLOUD, b: 0, t: 0 }
+    // An element hears `formed` when the dust has finished its shape, so what follows can wait for it.
+    let told = -1
     let time = 0, last = 0, built = 0, raf = 0, shownSide = sideRef.current === 'creator' ? 1 : 0
     const mouse = { x: -999, y: -999, tx: -999, ty: -999, on: 0, ton: 0 }
     const look = { x: 0, y: 0 }
@@ -113,7 +115,7 @@ export function Field({ side }: { side: Side }) {
         const middle = box.top + scrollY + box.height / 2
         const stage = el.closest<HTMLElement>('.stage')
         el.dataset.field!.split(' ').forEach((shape, i) => {
-          let at = i ? middle - vh * 0.46 : middle - vh * 0.9
+          let at = i ? middle - vh * 0.46 : middle - vh * +(el.dataset.from ?? 0.9)
           if (stage) {
             // On the stage every step gets an equal share of the scroll. The same sum is in Stage.
             const top = stage.getBoundingClientRect().top + scrollY
@@ -167,11 +169,13 @@ export function Field({ side }: { side: Side }) {
         // Turning back plays the change backwards; wanting something else hurries it along.
         const back = goal === play.a
         const hurry = !back && goal !== play.b ? 2.6 : 1
-        play.t += ((back ? -1 : 1) * hurry * dt) / (play.a === CLOUD ? 2.1 : 1.35)
+        play.t += ((back ? -1 : 1) * hurry * dt) / (play.a === CLOUD ? 2.1 : stops[play.b].shape === 'threads' ? 2 : 1.35)
         if (play.t <= 0 && back) play = { a: goal, b: goal, t: 1 }
         play.t = clamp(play.t)
       }
       const { a, b: to, t } = play
+      if (t < 1) told = -1
+      else if (told !== to) stops[(told = to)].el.dispatchEvent(new Event('formed'))
       if (a === CLOUD ? loaded[0] !== CLOUD : loaded[0] !== a && t < 1) {
         load(0, a === CLOUD ? makeShape('dust', N, document.documentElement) : shape(a))
         loaded[0] = a
@@ -218,6 +222,7 @@ export function Field({ side }: { side: Side }) {
         gl!.uniform2f(loc.look, look.x, look.y)
         gl!.uniform3f(loc.mouse, mouse.x, mouse.y, still ? 0 : mouse.on)
         gl!.uniform3f(loc.blast, blast.x, blast.y, blast.t)
+        gl!.uniform1f(loc.flare, stops[to].shape === 'threads' ? 0.85 : 0)
         gl!.uniform1f(loc.halo, 0)
         gl!.drawArrays(gl!.POINTS, 0, N)
         // Again with a few big, faint ones: the light hanging around the shape.
@@ -263,6 +268,7 @@ export function Field({ side }: { side: Side }) {
       e.preventDefault()
       cancelAnimationFrame(raf)
       document.documentElement.classList.remove('field')
+      for (const s of stops) s.el.dispatchEvent(new Event('formed'))
     }
     // Pages grow and shrink as content settles; keep the stops where the sections really are.
     const ro = new ResizeObserver(() => {

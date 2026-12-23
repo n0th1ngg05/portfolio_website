@@ -3,7 +3,7 @@ precision highp float;
 attribute vec4 aP0, aM0, aP1, aM1, aS;
 uniform vec2 uRes, uO0, uO1, uLook;
 uniform vec3 uMouse, uBlast;
-uniform float uMix, uTime, uDpr, uG0, uG1, uSide, uScroll, uSmall, uGrain, uHalo;
+uniform float uMix, uTime, uDpr, uG0, uG1, uSide, uScroll, uSmall, uGrain, uHalo, uFlare;
 varying vec3 vCol;
 varying float vSoft;
 
@@ -68,6 +68,8 @@ void main(){
   vec2 p = mix(a.xy, b.xy, e);
   float z = mix(a.z, b.z, e);
   float lum = mix(a.w*uG0, b.w*uG1, e);
+  // Some shapes are built from dust that lights up on its way in.
+  lum += air*uFlare*(.15 + .85*aS.y*aS.y);
   // On phones the dust crosses the text on its way, so it dims until it arrives.
   lum *= 1. - uSmall*.72*sin(3.14159*pow(uMix, .8));
   float tint = mix(fract(aP0.w), fract(aP1.w), e);

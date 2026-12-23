@@ -17,7 +17,7 @@
 - On wide screens the projects share one fixed stage. Scrolling only chooses the next step; the words change in place and the dust always plays its change to the end, so every place someone can stop is a finished picture. A row of project names shows where you are and jumps between them.
 - Each engineering project is explained by two forms the dust takes as you scroll: one brain, then a master and four workers; a queue at the lights, then the green; an eye, then a person past the fence; one server, then two pools without it; an outline, then the working KontrolPanel.
 - The creator side is an LED wall playing Lights, Camera, Action and Replay, with no event names; tapping it sends a ripple.
-- The career timeline is threads of light. A playhead sweeps to today and the threads draw behind it; pointing at one shows its details.
+- The career timeline is threads of light. The dust builds the grid first, and only when it stands does a playhead sweep to today and draw the threads; pointing at one shows its details.
 - Dots that make letters and figures are evenly spaced, outline first. Random dots clump and read as TV static.
 - Check every change at 1536 x 730 as well: that is what a common Windows laptop shows.
 - Type is one family at medium weight. Size and brightness make the hierarchy, not boldness.

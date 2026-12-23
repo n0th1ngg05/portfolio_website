@@ -1,22 +1,35 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { clips, ym, type Clip } from '../content'
-import { clamp, reducedMotion } from '../lib/motion'
+import { fieldWorks } from '../field/Field'
+import { clamp, reducedMotion, useWide } from '../lib/motion'
 
 const today = () => { const d = new Date(); return ym(d.getFullYear(), d.getMonth() + 1) + d.getDate() / 372 }
 const START = ym(2023, 8)
 const tracks = ['Study', 'Work', 'Studio', 'Events', 'Projects'] as const
 
-/** His career as threads of light, with a playhead at today. Point at one, or press it, to read about it. */
+/**
+ * His career as threads of light. The dust builds the grid first; when it stands, a playhead sweeps
+ * to today and draws the threads. Point at one, or press it, to read about it.
+ */
 export function Timeline() {
   const [picked, setPicked] = useState<Clip>(() => clips.find((c) => c.id === 'techno')!)
   const [seen, setSeen] = useState(reducedMotion)
   const threads = useRef<HTMLDivElement>(null)
+  const built = useWide() && fieldWorks
   useEffect(() => {
     if (seen) return
+    if (built) {
+      const el = threads.current!
+      let wait = 0
+      // Let the finished grid stand for a moment before the playhead sets off.
+      const go = () => { wait = window.setTimeout(() => setSeen(true), 350) }
+      el.addEventListener('formed', go)
+      return () => { clearTimeout(wait); el.removeEventListener('formed', go) }
+    }
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setSeen(true) }, { threshold: 0.35 })
     io.observe(threads.current!)
     return () => io.disconnect()
-  }, [seen])
+  }, [seen, built])
 
   const now = today()
   const end = now + 1.5 / 12
@@ -25,7 +38,7 @@ export function Timeline() {
   for (let y = 2024; at(y) < 0.94; y++) years.push(y)
 
   return (
-    <section className="timeline wrap" id="timeline" data-field="dust">
+    <section className="timeline wrap" id="timeline" {...(built ? {} : { 'data-field': 'dust' })}>
       <div className="timeline-top">
         <h2>The timeline so far</h2>
         <div className="inspector" aria-live="polite">
@@ -34,7 +47,7 @@ export function Timeline() {
           <p className="inspector-dates">{picked.dates}</p>
         </div>
       </div>
-      <div ref={threads} className={`threads ${seen ? 'seen' : ''}`}>
+      <div ref={threads} className={`threads ${seen ? 'seen' : ''}`} {...(built ? { 'data-field': 'threads', 'data-from': 0.74 } : {})}>
         <div className="ruler" aria-hidden>
           {years.map((y) => <span key={y} style={{ left: `${at(y) * 100}%` }}>{y}</span>)}
         </div>
