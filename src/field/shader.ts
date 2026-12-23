@@ -3,7 +3,7 @@ precision highp float;
 attribute vec4 aP0, aM0, aP1, aM1, aS;
 uniform vec2 uRes, uO0, uO1, uLook;
 uniform vec3 uMouse, uBlast;
-uniform float uMix, uTime, uDpr, uG0, uG1, uSide, uScroll, uSmall, uGrain;
+uniform float uMix, uTime, uDpr, uG0, uG1, uSide, uScroll, uSmall, uGrain, uHalo;
 varying vec3 vCol;
 varying float vSoft;
 
@@ -97,7 +97,7 @@ void main(){
   vec2 m = p - uMouse.xy;
   float r = length(m) + .001;
   float push = exp(-r*r/6200.)*uMouse.z;
-  p += m/r*push*58.;
+  p += m/r*push*(16. + 48.*aS.y);
   lum *= 1. + push*1.2;
   // A click sends a ring through it.
   vec2 k = p - uBlast.xy;
@@ -107,6 +107,7 @@ void main(){
   lum *= 1. + wave*1.4;
 
   gl_Position = vec4(p.x/uRes.x*2. - 1., 1. - p.y/uRes.y*2., 0., 1.);
+  if (uHalo > .5) { size = mix(16., 34., aS.y); soft = 1.; lum *= .05; }
   gl_PointSize = max(1., size*uGrain*uDpr);
 
   float s = smoothstep(aS.y*.62, aS.y*.62 + .38, uSide);

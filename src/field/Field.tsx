@@ -17,9 +17,8 @@ document.documentElement.classList.toggle('field', fieldWorks)
 type Stop = {
   el: HTMLElement
   shape: string
-  /** scroll positions between which the previous shape turns into this one */
-  from: number
-  to: number
+  /** the scroll position from which this is the shape to be */
+  at: number
   glow: number
 }
 const GLOW: Record<string, number> = { dust: 0.09, kontrol: 0.42 }
@@ -39,7 +38,8 @@ function compile(gl: WebGLRenderingContext) {
 
 /**
  * One cloud of dust for the whole page. Elements marked `data-field="a b"`
- * say which shapes it takes there; scrolling carries it from one to the next.
+ * say which shapes it takes there. Scrolling only chooses the shape: the change itself always
+ * plays to the end, so wherever someone stops, the dust is something and never a half-made cloud.
  */
 export function Field({ side }: { side: Side }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -67,7 +67,7 @@ export function Field({ side }: { side: Side }) {
     const u = (n: string) => gl.getUniformLocation(program, n)
     const loc = {
       res: u('uRes'), o0: u('uO0'), o1: u('uO1'), look: u('uLook'), mouse: u('uMouse'), blast: u('uBlast'), mix: u('uMix'),
-      time: u('uTime'), dpr: u('uDpr'), g0: u('uG0'), g1: u('uG1'), side: u('uSide'), scroll: u('uScroll'), small: u('uSmall'), grain: u('uGrain'),
+      time: u('uTime'), dpr: u('uDpr'), g0: u('uG0'), g1: u('uG1'), side: u('uSide'), scroll: u('uScroll'), halo: u('uHalo'), small: u('uSmall'), grain: u('uGrain'),
     }
     const buffer = (name: string, data: Float32Array | null) => {
       const b = gl.createBuffer()!
@@ -96,9 +96,9 @@ export function Field({ side }: { side: Side }) {
     let stops: Stop[] = []
     let cache = new Map<number, Shape>()
     let loaded = [-1, -1]
-    let place = 0 // which stop the dust is at, with the fraction of the way to the next
-    // On load, and when the side changes, the dust gathers from a scatter instead of following the scroll.
-    let gather = { on: true, t: 0 }
+    // The change being played: from stop `a` (CLOUD: a loose scatter) to stop `b`, `t` of the way.
+    const CLOUD = -2
+    let play = { a: CLOUD, b: 0, t: 0 }
     let time = 0, last = 0, built = 0, raf = 0, shownSide = sideRef.current === 'creator' ? 1 : 0
     const mouse = { x: -999, y: -999, tx: -999, ty: -999, on: 0, ton: 0 }
     const look = { x: 0, y: 0 }
@@ -107,26 +107,20 @@ export function Field({ side }: { side: Side }) {
 
     const measure = () => {
       const vh = innerHeight
-      const wide = innerWidth > 900 && !still
       stops = []
       for (const el of document.querySelectorAll<HTMLElement>('[data-field]')) {
-        const names = el.dataset.field!.split(' ')
-        const scene = el.closest<HTMLElement>('.scene')
         const box = el.getBoundingClientRect()
         const middle = box.top + scrollY + box.height / 2
-        names.forEach((shape, i) => {
-          let from = middle - vh * 1.12
-          let to = middle - vh * 0.62
-          if (scene && wide) {
-            const top = scene.getBoundingClientRect().top + scrollY
-            const room = scene.offsetHeight - vh
-            from = i ? top + room * 0.36 : top - vh * 0.9
-            to = i ? top + room * 0.62 : top - vh * 0.08
-          } else if (i) {
-            from = middle - vh * 0.54
-            to = middle - vh * 0.34
+        const stage = el.closest<HTMLElement>('.stage')
+        el.dataset.field!.split(' ').forEach((shape, i) => {
+          let at = i ? middle - vh * 0.46 : middle - vh * 0.9
+          if (stage) {
+            // On the stage every step gets an equal share of the scroll. The same sum is in Stage.
+            const top = stage.getBoundingClientRect().top + scrollY
+            const step = +el.dataset.step! + i
+            at = step ? top + ((stage.offsetHeight - vh) * step) / +stage.dataset.steps! : top - vh * 0.5
           }
-          stops.push({ el, shape, from, to, glow: GLOW[shape] ?? 1 })
+          stops.push({ el, shape, at, glow: GLOW[shape] ?? 1 })
         })
       }
       cache = new Map()
@@ -138,13 +132,9 @@ export function Field({ side }: { side: Side }) {
       return s
     }
     const wanted = () => {
-      let at = 0
-      for (let i = 1; i < stops.length; i++) {
-        const t = clamp((scrollY - stops[i].from) / (stops[i].to - stops[i].from))
-        if (t <= 0) break
-        at = i - 1 + t
-      }
-      return at
+      let i = 0
+      while (i + 1 < stops.length && scrollY >= stops[i + 1].at) i++
+      return i
     }
     const centre = (i: number): [number, number] => {
       const r = stops[i].el.getBoundingClientRect()
@@ -171,38 +161,29 @@ export function Field({ side }: { side: Side }) {
       if (!still) time += dt
 
       const goal = wanted()
-      let i: number, t: number, o0: [number, number], g0: number
-      if (gather.on) {
-        // from a loose cloud into whatever belongs here
-        i = Math.round(goal)
-        if (loaded[1] !== i || loaded[0] !== -2) {
-          load(0, makeShape('dust', N, document.documentElement))
-          load(1, shape(i))
-          loaded = [-2, i]
-        }
-        gather.t = still ? 1 : Math.min(1, gather.t + dt / 2.1)
-        t = 1 - Math.pow(1 - gather.t, 2.2)
-        o0 = [innerWidth / 2, innerHeight / 2]
-        g0 = 0.5 * clamp(gather.t * 4)
-        place = i
-        if (gather.t >= 1) { gather.on = false; loaded = [-1, -1] }
-        draw(i, t, o0, g0, stops[i].glow)
-      } else {
-        if (Math.abs(goal - place) > 2) place = goal - Math.sign(goal - place) * 0.9
-        place = still ? Math.round(goal) : mix(place, goal, 1 - Math.pow(0.0009, dt))
-        if (Math.abs(goal - place) < 0.0004) place = goal
-        i = Math.min(Math.floor(place), Math.max(0, stops.length - 2))
-        t = place - i
-        const j = Math.min(i + 1, stops.length - 1)
-        if (loaded[0] !== i) { load(0, shape(i)); loaded[0] = i }
-        if (loaded[1] !== j) { load(1, shape(j)); loaded[1] = j }
-        draw(j, t, centre(i), stops[i].glow, stops[j].glow)
-        // While nothing moves, work out the shapes further down so scrolling never waits for one.
-        if (place === goal && ms - built > 140) {
-          const next = stops.findIndex((_, n) => !cache.has(n))
-          if (next >= 0) shape(next)
-          built = ms
-        }
+      if (still) play = { a: goal, b: goal, t: 1 }
+      else if (play.t >= 1 && goal !== play.b) play = { a: play.b, b: goal, t: 0 }
+      if (play.t < 1) {
+        // Turning back plays the change backwards; wanting something else hurries it along.
+        const back = goal === play.a
+        const hurry = !back && goal !== play.b ? 2.6 : 1
+        play.t += ((back ? -1 : 1) * hurry * dt) / (play.a === CLOUD ? 2.1 : 1.35)
+        if (play.t <= 0 && back) play = { a: goal, b: goal, t: 1 }
+        play.t = clamp(play.t)
+      }
+      const { a, b: to, t } = play
+      if (a === CLOUD ? loaded[0] !== CLOUD : loaded[0] !== a && t < 1) {
+        load(0, a === CLOUD ? makeShape('dust', N, document.documentElement) : shape(a))
+        loaded[0] = a
+      }
+      if (loaded[1] !== to) { load(1, shape(to)); loaded[1] = to }
+      if (a === CLOUD) draw(to, 1 - Math.pow(1 - t, 2.2), [innerWidth / 2, innerHeight / 2], 0.5 * clamp(t * 4), stops[to].glow)
+      else draw(to, t, centre(a), stops[a].glow, stops[to].glow)
+      // While nothing moves, work out the shapes further down so scrolling never waits for one.
+      if (t >= 1 && ms - built > 140) {
+        const next = stops.findIndex((_, n) => !cache.has(n))
+        if (next >= 0) shape(next)
+        built = ms
       }
 
       function draw(to: number, amount: number, from: [number, number], glow0: number, glow1: number) {
@@ -237,13 +218,17 @@ export function Field({ side }: { side: Side }) {
         gl!.uniform2f(loc.look, look.x, look.y)
         gl!.uniform3f(loc.mouse, mouse.x, mouse.y, still ? 0 : mouse.on)
         gl!.uniform3f(loc.blast, blast.x, blast.y, blast.t)
+        gl!.uniform1f(loc.halo, 0)
         gl!.drawArrays(gl!.POINTS, 0, N)
+        // Again with a few big, faint ones: the light hanging around the shape.
+        gl!.uniform1f(loc.halo, 1)
+        gl!.drawArrays(gl!.POINTS, loose, Math.floor(N / 14))
       }
     }
 
     const start = () => {
       measure()
-      gather = { on: true, t: 0 }
+      play = { a: CLOUD, b: wanted(), t: 0 }
     }
     rebuild.current = () => requestAnimationFrame(start)
     let width = innerWidth
@@ -254,7 +239,7 @@ export function Field({ side }: { side: Side }) {
       // Phones resize when the address bar hides; only a new width needs new shapes.
       if (innerWidth === width && small) return
       width = innerWidth
-      settle = window.setTimeout(() => { measure(); place = wanted() }, 160)
+      settle = window.setTimeout(() => { measure(); const i = wanted(); play = { a: i, b: i, t: 1 } }, 160)
     }
     const move = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return
@@ -284,6 +269,7 @@ export function Field({ side }: { side: Side }) {
       const before = cache, was = loaded, count = stops.length
       measure()
       if (stops.length === count) { cache = before; loaded = was }
+      else { const i = wanted(); play = { a: i, b: i, t: 1 } }
     })
 
     resize()

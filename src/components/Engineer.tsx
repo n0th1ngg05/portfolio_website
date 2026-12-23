@@ -1,7 +1,7 @@
-import { useRef, type ComponentType, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react'
 import { projects, skills, type Project, type ProjectId } from '../content'
 import { fieldWorks } from '../field/Field'
-import { clamp, ramp, useProgress, useWide } from '../lib/motion'
+import { clamp, ramp, reducedMotion, useProgress, useWide } from '../lib/motion'
 import { AiDiagram } from '../diagrams/AiDiagram'
 import { CitiDiagram } from '../diagrams/CitiDiagram'
 import { ViewDiagram } from '../diagrams/ViewDiagram'
@@ -49,47 +49,50 @@ const art: Record<ProjectId, Art> = {
   kontrol: { shapes: 'kontrol', still: 1, alt: '', labels: [] },
 }
 
+function Words({ project }: { project: Project }) {
+  return (
+    <div className="scene-text">
+      <h2>{project.name}</h2>
+      <p className="scene-what">{project.what}</p>
+      {project.body.map((t) => <p key={t}>{t}</p>)}
+      <p className="scene-stack">{project.stack}</p>
+      {(project.status || project.links.length > 0) && (
+        <p className="scene-links">
+          {project.status && <span className="status">{project.status}</span>}
+          {project.links.map((l) => (
+            <a key={l.href} href={l.href} target="_blank" rel="noreferrer">{l.label}</a>
+          ))}
+        </p>
+      )}
+    </div>
+  )
+}
+
+const Tags = ({ labels, shown }: { labels: Label[]; shown: (l: Label) => number }) =>
+  labels.map((l) => (
+    <span key={l.text} className={`tag ${l.mid ? 'tag-mid' : ''}`} aria-hidden style={{ left: `${l.x}%`, top: `${l.y}%`, opacity: shown(l) }}>
+      {l.text}
+      {l.note && <small>{l.note}</small>}
+    </span>
+  ))
+
+/** One project in the page flow: phones, reduced motion, and browsers without WebGL. */
 function Scene({ project }: { project: Project }) {
-  const ref = useRef<HTMLElement>(null)
   const slot = useRef<HTMLDivElement>(null)
-  const wide = useWide()
   const { shapes, alt, labels, Plain, still } = art[project.id]
-  // Wide screens pin the scene; phones play it as the drawing scrolls past.
-  const raw = useProgress(wide ? ref : slot, still, wide ? 'top 55%' : 'top 78%', wide ? 'bottom 104%' : 'bottom 42%')
-  const p = clamp(raw / 0.94)
+  const p = clamp(useProgress(slot, still, 'top 78%', 'bottom 42%') / 0.94)
   const kontrol = project.id === 'kontrol'
 
   return (
-    <article ref={ref} className={`scene scene-${project.id}`}>
+    <article className={`scene scene-${project.id}`}>
       <div className="scene-stick">
-        <div className="scene-text">
-          <h2>{project.name}</h2>
-          <p className="scene-what">{project.what}</p>
-          {project.body.map((t) => <p key={t}>{t}</p>)}
-          <p className="scene-stack">{project.stack}</p>
-          {(project.status || project.links.length > 0) && (
-            <p className="scene-links">
-              {project.status && <span className="status">{project.status}</span>}
-              {project.links.map((l) => (
-                <a key={l.href} href={l.href} target="_blank" rel="noreferrer">{l.label}</a>
-              ))}
-            </p>
-          )}
-        </div>
+        <Words project={project} />
         {!fieldWorks && Plain ? (
           <div className="scene-plain card" ref={slot}><Plain p={p} /></div>
         ) : (
           <div className="scene-art" ref={slot} data-field={shapes} {...(kontrol ? {} : { role: 'img', 'aria-label': alt })}>
-            {kontrol && (
-              <div className="panel-in" style={{ '--in': fieldWorks ? ramp(p, 0.3, 0.5) : 1 } as CSSProperties}><KontrolPanel p={1} /></div>
-            )}
-            {labels.map((l) => (
-              <span key={l.text} className={`tag ${l.mid ? 'tag-mid' : ''}`} aria-hidden
-                style={{ left: `${l.x}%`, top: `${l.y}%`, opacity: l.on === 1 ? ramp(p, 0.3, 0.4) * (1 - ramp(p, 0.55, 0.64)) : ramp(p, 0.74, 0.86) }}>
-                {l.text}
-                {l.note && <small>{l.note}</small>}
-              </span>
-            ))}
+            {kontrol && <div className="panel-in" style={{ '--in': fieldWorks ? ramp(p, 0.3, 0.5) : 1 } as CSSProperties}><KontrolPanel p={1} /></div>}
+            <Tags labels={labels} shown={(l) => ((l.on === 1 ? p > 0.25 && p < 0.7 : p > 0.72) ? 1 : 0)} />
           </div>
         )}
       </div>
@@ -97,10 +100,73 @@ function Scene({ project }: { project: Project }) {
   )
 }
 
+/** Every step of the show: which project, and which of its shapes. */
+const steps = projects.flatMap((p, i) => art[p.id].shapes.split(' ').map((_, turn) => ({ i, turn })))
+const firstStep = (i: number) => steps.findIndex((s) => s.i === i)
+
+/**
+ * Wide screens: one fixed stage. Scrolling moves through the steps, and each step is a finished picture:
+ * the words change in place while the dust turns from one shape into the next. Field reads the same
+ * `data-steps`, so both always change together.
+ */
+function Stage() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [at, setAt] = useState(0)
+  useEffect(() => {
+    const check = () => {
+      const box = ref.current!.getBoundingClientRect()
+      setAt(Math.min(steps.length - 1, Math.max(0, Math.floor((-box.top / (box.height - innerHeight)) * steps.length))))
+    }
+    check()
+    addEventListener('scroll', check, { passive: true })
+    addEventListener('resize', check)
+    return () => {
+      removeEventListener('scroll', check)
+      removeEventListener('resize', check)
+    }
+  }, [])
+  const go = (i: number) => {
+    const box = ref.current!.getBoundingClientRect()
+    scrollTo({ top: box.top + scrollY + ((box.height - innerHeight) * (firstStep(i) + 0.4)) / steps.length, behavior: 'instant' })
+  }
+  const now = steps[at]
+
+  return (
+    <div className="stage" ref={ref} data-steps={steps.length} style={{ height: `${100 + steps.length * 58}vh` }}>
+      <div className="stage-stick">
+        {projects.map((project, i) => {
+          const { shapes, alt, labels } = art[project.id]
+          const on = now.i === i
+          const kontrol = project.id === 'kontrol'
+          return (
+            <article key={project.id} className={`scene scene-${project.id} ${on ? 'on' : ''}`}>
+              <Words project={project} />
+              <div className="scene-art" data-field={shapes} data-step={firstStep(i)} {...(kontrol ? {} : { role: 'img', 'aria-label': alt })}>
+                {kontrol && <div className="panel-in"><KontrolPanel p={1} /></div>}
+                <Tags labels={labels} shown={(l) => (on && l.on === now.turn + 1 ? 1 : 0)} />
+              </div>
+            </article>
+          )
+        })}
+        <nav className="rail" aria-label="Projects">
+          {projects.map((p, i) => {
+            const turns = steps.filter((s) => s.i === i).length
+            const done = now.i > i ? 1 : now.i < i ? 0 : (now.turn + 1) / turns
+            return (
+              <button key={p.id} type="button" aria-current={now.i === i || undefined} onClick={() => go(i)} style={{ '--done': done } as CSSProperties}>{p.name}</button>
+            )
+          })}
+        </nav>
+      </div>
+    </div>
+  )
+}
+
 export function Engineer() {
+  const staged = useWide() && fieldWorks && !reducedMotion()
   return (
     <>
-      {projects.map((p) => <Scene key={p.id} project={p} />)}
+      {staged ? <Stage /> : projects.map((p) => <Scene key={p.id} project={p} />)}
       <div className="skills wrap" data-field="dust">
         <h2>What I work with</h2>
         <dl>

@@ -1,6 +1,6 @@
 # Humza Ahmad, portfolio
 
-One page with two sides. The switch at the bottom changes between them.
+One page with two sides. The switch at the top changes between them.
 
 - `/` opens on Engineer
 - `/?side=creator` opens on Creator

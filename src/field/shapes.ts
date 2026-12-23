@@ -195,7 +195,7 @@ const makers: Record<string, Maker> = {
       const [px, py] = cam(x, hill(x, z) - 0.55, z)
       const edge = Math.max(0, Math.abs(px) / (w * 0.5) - 0.7) / 0.3
       if (edge > 1) { i--; continue }
-      put(px, py + drop, 0, KIND.still, 0.5 + row * 0.35, [Math.min(1, 0.2 + row * 0.5 + rnd() * 0.15 + edge * edge), 0, 0, 0])
+      put(px, py + drop, 0, KIND.still, 0.5 + row * 0.35, [Math.min(1, 0.2 + row * 0.5 + rnd() * 0.15 + edge * edge + Math.max(0, (py + drop) / h - 0.3) * 5), 0, 0, 0])
     }
     const along = (t: number): [number, number] => [-1.0 + t * 5.4, -1.9 + t * 9]
     for (let i = 0; i < n * 0.13; i++) {

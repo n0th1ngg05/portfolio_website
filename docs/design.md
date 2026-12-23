@@ -14,6 +14,7 @@
 - The pointer is one bright speck of the dust: it sheds a trail, opens into a ring over anything you can press, and bursts on a click. Touch screens and reduced motion keep the normal pointer.
 - The cursor opens a hole in the dust, a click sends a ring through it, and the eye in V.I.E.W follows the cursor.
 - The switch lives in the header on the page's own margins. Tapping it scatters the dust, which gathers again in the other colour and the other width.
+- On wide screens the projects share one fixed stage. Scrolling only chooses the next step; the words change in place and the dust always plays its change to the end, so every place someone can stop is a finished picture. A row of project names shows where you are and jumps between them.
 - Each engineering project is explained by two forms the dust takes as you scroll: one brain, then a master and four workers; a queue at the lights, then the green; an eye, then a person past the fence; one server, then two pools without it; an outline, then the working KontrolPanel.
 - The creator side is an LED wall playing Lights, Camera, Action and Replay, with no event names; tapping it sends a ripple.
 - The career timeline is threads of light. A playhead sweeps to today and the threads draw behind it; pointing at one shows its details.
