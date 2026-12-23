@@ -1,7 +1,7 @@
 // Every form the dust can take. A shape is two vec4s per particle:
 //   p = x, y, depth, kind + tint   (x and y in px from the middle of its slot)
 //   m = what `kind` needs: see KIND and place() in shader.ts
-//       still: how dim (0 to 1). travel: dx, dy, speed, start (depth is the bend of the path).
+//       still: how dim (0 to 1), unused, dot size in px (0 for the usual mix). wave: place, distance, height, dot size. travel: dx, dy, speed, start (depth is the bend of the path).
 //       orbit: radius, angle, speed, pulse along a link (0 for none).
 //       ring: radius, angle, speed, how open it is (depth is its roll).
 
@@ -14,25 +14,45 @@ const TAU = Math.PI * 2
 const rnd = Math.random
 const spread = (a: number) => (rnd() + rnd() - 1) * a
 
-/** Pixels of a drawing, picked at random, become particle positions. */
-function sample(w: number, h: number, n: number, draw: (c: CanvasRenderingContext2D) => void, hit: (x: number, y: number) => void) {
+/** This share of the particles is loose dust that never joins a shape. The shader has the same number. */
+export const LOOSE = 1 / 12
+
+/**
+ * Fills a drawing with evenly spaced dots, `gap` px apart: first along the outline, so the edge is crisp,
+ * then inside it. Random dots clump, and a crowd of them reads as TV static.
+ */
+function stipple(wide: number, high: number, space: number, draw: (c: CanvasRenderingContext2D) => void, hit: (x: number, y: number, edge: boolean) => void) {
+  // Small drawings are measured at three times their size, or their edges come out ragged.
+  const zoom = space < 2.4 ? 3 : 1
+  const w = wide * zoom, h = high * zoom, gap = space * zoom
   const c = document.createElement('canvas')
-  c.width = Math.max(1, Math.round(w))
-  c.height = Math.max(1, Math.round(h))
+  const W = (c.width = Math.max(1, Math.round(w)))
+  const H = (c.height = Math.max(1, Math.round(h)))
   const ctx = c.getContext('2d', { willReadFrequently: true })!
   ctx.fillStyle = ctx.strokeStyle = '#fff'
+  ctx.scale(zoom, zoom)
   draw(ctx)
-  const data = ctx.getImageData(0, 0, c.width, c.height).data
-  const on: number[] = []
-  for (let i = 3, k = 0; i < data.length; i += 4, k++) if (data[i] > 120) on.push(k)
-  if (!on.length) return
-  // Walk the pixels at an even pace so letters fill smoothly instead of clumping.
-  const step = on.length / n
-  for (let i = 0; i < n; i++) {
-    const k = on[Math.floor((i + rnd()) * step) % on.length]
-    hit((k % c.width) + rnd() - w / 2, Math.floor(k / c.width) + rnd() - h / 2)
+  const data = ctx.getImageData(0, 0, W, H).data
+  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && data[(y * W + x) * 4 + 3] > 120
+  const gw = Math.ceil(W / gap) + 1
+  const taken: (number[] | undefined)[] = []
+  const place = (x: number, y: number, room: number, edge: boolean) => {
+    const gx = Math.floor(x / gap), gy = Math.floor(y / gap)
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      for (const [px, py] of pairs(taken[(gy + j) * gw + gx + i])) if ((px - x) ** 2 + (py - y) ** 2 < room * room) return
+    }
+    ;(taken[gy * gw + gx] ??= []).push(x, y)
+    hit((x - w / 2) / zoom, (y - h / 2) / zoom, edge)
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (on(x, y) && !(on(x - 1, y) && on(x + 1, y) && on(x, y - 1) && on(x, y + 1))) place(x + 0.5, y + 0.5, gap * 0.9, true)
+  }
+  for (let row = 0, y = 0; y < H; row++, y += gap * 0.87) for (let x = (row % 2) * gap * 0.5; x < W; x += gap) {
+    const jx = x + spread(gap * 0.22), jy = y + spread(gap * 0.22)
+    if (on(Math.floor(jx), Math.floor(jy))) place(jx, jy, gap * 0.72, false)
   }
 }
+const pairs = (list: number[] = []) => Array.from({ length: list.length / 2 }, (_, i) => [list[i * 2], list[i * 2 + 1]] as const)
 
 /** Particles running from one point to another, for ever. */
 const stream = (put: Put, n: number, x0: number, y0: number, x1: number, y1: number, speed = 0.22, tint = 0.8, fuzz = 1.6, bend = 0) => {
@@ -74,7 +94,7 @@ const sea = (put: Put, n: number, w: number, top: number, bottom: number) => {
     const d = 1 + (far - 1) * row
     const wx = ((i % cols) / cols - 0.5) * 2 * (1.6 + d * 0.9)
     put((wx * w * 0.36) / (0.35 + d * 0.65), top + (bottom - top) / (d * 1.12 - 0.12) - (bottom - top) * 0.1, (1 - row) * 0.6 - 0.3, KIND.wave, 0.92 - (1 - row) * 0.5,
-      [wx, d, (bottom - top) * 0.34 / (0.4 + d * 0.6), 0])
+      [wx, d, (bottom - top) * 0.34 / (0.4 + d * 0.6), 1.55 - Math.min(1, row * 1.6) * 0.75])
   }
 }
 
@@ -85,13 +105,14 @@ const makers: Record<string, Maker> = {
 
   name: (put, n, w, h, el) => {
     const css = getComputedStyle(el)
-    const letters = Math.round(n * 0.77)
     const pad = 40
     // The heading hangs a little to the left so its ink meets the margin; the dust goes exactly margin to margin.
     const hang = -parseFloat(css.marginLeft)
     const ink = w - hang
     const wide = document.querySelector('.site')!.classList.contains('creator')
-    sample(ink + pad * 2, h + pad * 2, letters, (c) => {
+    const gap = Math.max(1.5, h * 0.0155)
+    let used = 0
+    stipple(ink + pad * 2, h + pad * 2, gap, (c) => {
       const t = c as CanvasRenderingContext2D & { letterSpacing: string; fontStretch: string }
       t.font = `600 ${css.fontSize} "Mona Sans Variable"`
       t.fontStretch = wide ? 'expanded' : 'semi-condensed'
@@ -100,16 +121,17 @@ const makers: Record<string, Maker> = {
       const box = c.measureText(text)
       const natural = box.actualBoundingBoxLeft + box.actualBoundingBoxRight
       const k = ink / natural
-      c.setTransform(k, 0, 0, 1, pad + box.actualBoundingBoxLeft * k, pad + h * 0.965)
+      c.transform(k, 0, 0, 1, pad + box.actualBoundingBoxLeft * k, pad + h * 0.965)
       c.fillText(text, 0, 0)
-    }, (x, y) => {
-      // One in five is dim and deep in colour: it fills the letters between the bright ones.
-      if (rnd() < 0.2) put(x + hang / 2, y, spread(0.12), KIND.still, 0.85, [0.3, 0, 0, 0])
-      else put(x + hang / 2, y, spread(0.12), KIND.still, Math.min(0.8, Math.max(0, (y / h + 0.08) * 0.95)))
+    }, (x, y, edge) => {
+      used++
+      const fall = Math.min(0.8, Math.max(0, (y / h + 0.12) * 0.95))
+      put(x + hang / 2, y, 0, KIND.still, edge ? fall * 0.7 : fall, [0, 0, gap * (edge ? 1.05 : 1) * (gap < 2 ? 1.2 : 1), 0])
     })
+    // Everything the letters don't need becomes the sea.
     const middle = el.getBoundingClientRect().top + scrollY + h / 2
     const words = el.parentElement!.querySelector('.hero-copy')!.getBoundingClientRect().bottom + scrollY
-    sea(put, n - letters, innerWidth, Math.max(words + 70, innerHeight * 0.64) - middle, innerHeight * 1.12 - middle)
+    sea(put, Math.max(0, n - used), innerWidth, Math.max(words + 56, innerHeight * 0.62) - middle, innerHeight * 1.12 - middle)
   },
 
   // n0th1ng AI: one living ball of dust, then a master feeding four workers.
@@ -164,7 +186,7 @@ const makers: Record<string, Maker> = {
     const drop = h * 0.1
     const hill = (x: number, z: number) =>
       (0.34 * Math.sin(x * 0.9 + z * 0.5) + 0.22 * Math.sin(x * 2.1 - z * 1.3) + 0.1 * Math.sin(x * 4.3 + z * 2.2)) * Math.min(1, Math.abs(z + 1.2) * 0.2 + 0.12) + Math.pow(Math.max(0, z - 2) * 0.2, 2) * (1 + 0.6 * Math.sin(x * 0.7 + 1))
-    const ground = Math.round(n * 0.69)
+    const ground = Math.round(n * 0.8)
     const rows = 62
     for (let i = 0; i < ground; i++) {
       const row = Math.pow(Math.floor(rnd() * rows) / rows, 1.25)
@@ -186,9 +208,11 @@ const makers: Record<string, Maker> = {
     const at: [number, number] = [-1.35, -0.75]
     const feet = hill(...at) - 0.55
     const tall = 1.75
-    sample(300, 600, Math.round(n * 0.12), figure, (x, y) => {
-      const [px, py] = cam(at[0] + (x / 600) * tall, feet + (0.5 - y / 600) * tall, at[1])
-      put(px, py + drop, 0, KIND.still, 0.28, [rnd() * 0.45, 0, 0, 0])
+    const px = cam(at[0], feet, at[1])[1] - cam(at[0], feet + tall, at[1])[1]
+    const gap = Math.max(1.6, px * 0.0105)
+    stipple(300, 600, (gap / px) * 600, figure, (x, y, edge) => {
+      const [fx, fy] = cam(at[0] + (x / 600) * tall, feet + (0.5 - y / 600) * tall, at[1])
+      put(fx, fy + drop, 0, KIND.still, 0.12, [edge ? 0 : 0.1, 0, gap * 1.05, 0])
     })
     const k = Math.round((n * 0.06) / 8)
     for (const sx of [-1, 1]) for (const sy of [0, 1]) for (let i = 0; i < k * 2; i++) {
@@ -243,7 +267,11 @@ const makers: Record<string, Maker> = {
     }
   },
 
-  wave: (put, n, w, h) => sea(put, n, w, h * 0.12, h * 0.62),
+  wave: (put, n, w, h, el) => {
+    // Always below the last line of contact details.
+    const words = el.querySelector('.contact-list')!.getBoundingClientRect().bottom - el.getBoundingClientRect().top - h / 2
+    sea(put, n, w, Math.max(words + 64, h * 0.12), h * 0.62)
+  },
 }
 
 type Vec = [number, number, number]
@@ -359,16 +387,18 @@ export function makeShape(name: string, n: number, el: HTMLElement): Shape {
   const m = new Float32Array(n * 4)
   let i = 0
   const list: number[][] = []
+  const loose = Math.floor(n * LOOSE)
   const put: Put = (x, y, z = 0, kind = 0, tint = 0, mm) => { list.push([x, y, z, kind + Math.min(0.94, Math.max(0, tint)), ...(mm ?? [0, 0, 0, 0])]) }
   const box = el.getBoundingClientRect()
-  ;(makers[name] ?? makers.dust)(put, n, box.width, box.height, el)
+  ;(makers[name] ?? makers.dust)(put, n - loose, box.width, box.height, el)
   // Shuffle, so when a shape breaks up its particles scatter to every part of the next one.
   for (let a = list.length - 1; a > 0; a--) {
     const b = Math.floor(rnd() * (a + 1))
     ;[list[a], list[b]] = [list[b], list[a]]
   }
+  // The first particles are the loose ones; what they hold is never drawn in place.
   for (; i < n; i++) {
-    const v = list[i % Math.max(1, list.length)] ?? [0, 0, 0, 0, 0, 0, 0, 0]
+    const v = list[Math.max(0, i - loose) % Math.max(1, list.length)] ?? [0, 0, 0, 0, 0, 0, 0, 0]
     p.set(v.slice(0, 4), i * 4)
     m.set(v.slice(4), i * 4)
   }

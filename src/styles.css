@@ -63,9 +63,7 @@ strong { font-weight: 560; }
 }
 .topbar::before {
   content: ''; position: absolute; inset: 0 0 -28px; z-index: -1; pointer-events: none;
-  background: linear-gradient(rgb(0 0 0 / 0.72), transparent);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent);
+  background: linear-gradient(#000 52%, rgb(0 0 0 / 0.7) 72%, transparent);
   opacity: 0; transition: opacity 0.4s;
 }
 .topbar.past::before { opacity: 1; }
@@ -104,7 +102,6 @@ strong { font-weight: 560; }
   height: calc(100cqw / 5.480 * 0.82); margin-left: -0.060em;
   font-size: calc(100cqw / var(--em)); line-height: 0.82; letter-spacing: -0.045em; font-weight: 540; font-stretch: calc(var(--w) * 1%);
 }
-/* The dust draws the name; the real heading stays for readers, search and screens without WebGL. */
 /* The dust writes the name. The real heading stays for screen readers and search, unseen. */
 .field .hero h1 { opacity: 0; }
 .creator .hero h1 { --w: 125; }
@@ -140,7 +137,7 @@ h2 { font-size: clamp(2.5rem, 5.4vw, 5.2rem); line-height: 1; letter-spacing: -0
 }
 @media (hover: hover) { .card:hover::before { opacity: 1; } }
 
-.scene { height: 210vh; }
+.scene { height: 180vh; }
 .scene-stick {
   position: sticky; top: 0; min-height: 100vh; padding: 96px var(--gutter) 56px;
   display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 110px); align-items: center;
@@ -239,31 +236,38 @@ h2 { font-size: clamp(2.5rem, 5.4vw, 5.2rem); line-height: 1; letter-spacing: -0
 .studio-text strong, .studio-text .scene-what { color: #fff; }
 .studio-text p + p { margin-top: 0.9rem; }
 
-/* Timeline, drawn like an edit */
-.timeline { padding-block: 14vh 16vh; }
-.editor { --label: 6.4rem; --clip: 44px; margin-top: 3rem; padding: 28px clamp(18px, 2.6vw, 44px) 26px; }
-.ruler { position: relative; height: 32px; margin-left: var(--label); font-size: 0.88rem; color: var(--soft); }
-.ruler span { position: absolute; padding-left: 9px; border-left: 1px solid rgb(255 255 255 / 0.3); }
-.tracks { position: relative; border-top: 1px solid var(--hair); }
-.track { display: grid; grid-template-columns: var(--label) 1fr; align-items: start; padding: 7px 0; border-bottom: 1px solid rgb(255 255 255 / 0.06); }
-.track h3 { font-size: 0.93rem; font-weight: 430; color: var(--soft); line-height: var(--clip); }
-.lane { position: relative; }
-.clip {
-  --mixed: 34%;
-  position: absolute; height: var(--clip); padding: 0 8px; border-radius: 9px; text-align: left; font-size: 0.86rem; font-weight: 520; font-stretch: 75%;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent-deep) calc(var(--mixed) + 14%), #17171a), color-mix(in srgb, var(--accent-deep) var(--mixed), #17171a));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.13); transition: filter 0.2s;
-}
-.clip:hover { filter: brightness(1.35); }
-.clip-study { --mixed: 0%; } .clip-work { --mixed: 62%; } .clip-studio { --mixed: 46%; } .clip-events { --mixed: 24%; } .clip-projects { --mixed: 36%; }
-.tracks .clip[aria-pressed='true'] { background: var(--beam); color: #000; }
-.playhead { position: absolute; top: -10px; bottom: 0; width: 1.5px; background: var(--pale); box-shadow: 0 0 16px 1px var(--accent); z-index: 2; pointer-events: none; }
-.playhead::before { content: ''; position: absolute; top: -1px; left: -4.25px; width: 10px; height: 10px; border-radius: 50%; background: var(--pale); }
-.inspector { margin: 1.8rem 0 0 var(--label); min-height: 6.6rem; max-width: 40rem; color: #c7c7cd; }
-.inspector p + p { margin-top: 0.3rem; }
+/* Timeline: threads of light. A playhead sweeps to today and the threads draw behind it. */
+.timeline { padding-block: 14vh 12vh; }
+.timeline-top { display: grid; min-height: 9rem; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px clamp(28px, 6vw, 110px); align-items: end; }
+.inspector { min-height: 8.2rem; color: #c7c7cd; }
+.inspector p + p { margin-top: 0.35rem; }
 .inspector .scene-what { color: #fff; }
 .inspector-dates { color: var(--soft); }
+.threads { --label: 6.4rem; --row: 45px; --sweep: 2.2s; position: relative; margin-top: 1.8rem; }
+.ruler { position: relative; height: 30px; margin-left: var(--label); font-size: 0.88rem; color: var(--soft); }
+.ruler span { position: absolute; padding-left: 9px; border-left: 1px solid rgb(255 255 255 / 0.3); }
+.track { display: grid; grid-template-columns: var(--label) 1fr; padding: 3px 0; border-top: 1px solid var(--hair); }
+.track h3 { font-size: 0.93rem; font-weight: 430; color: var(--soft); line-height: 34px; }
+.lane { position: relative; }
+.thread {
+  position: absolute; height: var(--row); padding: 0; text-align: left; white-space: nowrap; font-size: 0.95rem; font-weight: 480; line-height: 34px; color: #d2d2d7;
+  opacity: 0; transition: color 0.2s, opacity 0.3s calc(var(--from) * var(--sweep));
+}
+.thread::before, .thread::after { content: ''; position: absolute; left: 0; right: 0; top: 32px; height: 2px; border-radius: 2px; }
+.thread::before {
+  background: linear-gradient(90deg, var(--accent-deep), color-mix(in srgb, var(--accent) 80%, #fff)); transform: scaleX(0); transform-origin: left;
+  transition: transform calc(var(--len) * var(--sweep)) linear calc(var(--from) * var(--sweep)), background 0.2s, box-shadow 0.2s;
+}
+/* The point of light where each one begins */
+.thread::after { right: auto; width: 6px; height: 6px; top: 30px; border-radius: 50%; background: var(--pale); }
+.thread:hover { color: #fff; }
+.thread:hover::before { background: var(--pale); }
+.thread[aria-pressed='true'] { color: #fff; font-weight: 560; }
+.thread[aria-pressed='true']::before { background: linear-gradient(90deg, var(--pale), #fff); box-shadow: 0 0 18px 2px var(--accent); }
+.thread[aria-pressed='true']::after { background: #fff; box-shadow: 0 0 14px 3px var(--accent); }
+.playhead { position: absolute; top: 24px; bottom: 0; left: var(--label); width: calc((100% - var(--label)) * var(--now)); border-right: 1.5px solid var(--pale); pointer-events: none; transform: scaleX(0); transform-origin: left; transition: transform calc(var(--now) * var(--sweep)) linear; }
+.seen .thread { opacity: 1; }
+.seen .thread::before, .seen .playhead { transform: none; }
 .history { display: none; }
 
 /* Contact */
@@ -278,8 +282,8 @@ h2 { font-size: clamp(2.5rem, 5.4vw, 5.2rem); line-height: 1; letter-spacing: -0
 .contact-list { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 1.7rem; color: #d2d2d7; }
 
 @media (max-width: 1200px) {
-  .editor { --label: 5.2rem; }
-  .clip { padding: 0 6px; font-size: 0.8rem; font-stretch: 75%; }
+  .threads { --label: 5.2rem; }
+  .thread { font-size: 0.84rem; font-stretch: 88%; }
 }
 @media (min-width: 901px) and (max-height: 740px) {
   .hero { padding-top: 96px; }
@@ -299,7 +303,8 @@ h2 { font-size: clamp(2.5rem, 5.4vw, 5.2rem); line-height: 1; letter-spacing: -0
   .studio, .show-info { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
   .studio { gap: 2rem; }
   .show-info { min-height: 15rem; gap: 18px; align-content: start; }
-  .editor { display: none; }
+  .threads, .inspector { display: none; }
+  .timeline-top { grid-template-columns: minmax(0, 1fr); }
   .history { display: block; margin-top: 2.4rem; border-top: 1px solid var(--hair); }
   .history li { padding: 1.15rem 0; border-bottom: 1px solid var(--hair); }
   .history strong { display: block; font-size: 1.15rem; }

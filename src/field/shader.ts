@@ -50,6 +50,13 @@ vec4 place(vec4 P, vec4 M, vec2 o){
   return vec4(o + q, z, lum);
 }
 
+float dotSize(vec4 P, vec4 M, float usual){
+  float kind = floor(P.w);
+  if (kind == 0. && M.z > 0.) return M.z/uGrain;
+  if (kind == 2.) return usual*M.w;
+  return usual;
+}
+
 void main(){
   vec4 a = place(aP0, aM0, uO0);
   vec4 b = place(aP1, aM1, uO1);
@@ -72,7 +79,8 @@ void main(){
   p += swirl*air*far*(.05 + .13*aS.y);
   p += vec2(sin(uTime*(.6 + aS.y) + aS.z*40.), cos(uTime*(.5 + aS.z) + aS.y*40.))*(.35 + air*3.);
 
-  float size = mix(1.3, 2.5, aS.z*aS.z)*(1. + z*.4) + air*aS.y*1.6;
+  float usual = mix(1.3, 2.5, aS.z*aS.z);
+  float size = mix(dotSize(aP0, aM0, usual), dotSize(aP1, aM1, usual), e)*(1. + z*.4) + air*aS.y*1.6;
   float soft = clamp(abs(z) - .25, 0., .7);
 
   // One in twelve is loose dust, in front of and behind everything.
@@ -80,7 +88,7 @@ void main(){
     float d = aS.w*12.;
     p = vec2(fract(aS.x + uTime*.0022*(1. + d)), fract(aS.y + sin(uTime*.05 + aS.x*20.)*.012 - uScroll*(.05 + .22*d)))*uRes*1.08 - uRes*.04;
     size = mix(1.4, uSmall > .5 ? 5. : 8., d*d);
-    lum = mix(.34, .07, d)*(.6 + .4*sin(uTime*.7 + aS.x*50.));
+    lum = mix(.26, .05, d)*(.6 + .4*sin(uTime*.7 + aS.x*50.));
     soft = d;
     tint = .6;
   }

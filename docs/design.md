@@ -16,7 +16,9 @@
 - The switch lives in the header on the page's own margins. Tapping it scatters the dust, which gathers again in the other colour and the other width.
 - Each engineering project is explained by two forms the dust takes as you scroll: one brain, then a master and four workers; a queue at the lights, then the green; an eye, then a person past the fence; one server, then two pools without it; an outline, then the working KontrolPanel.
 - The creator side is an LED wall playing Lights, Camera, Action and Replay, with no event names; tapping it sends a ripple.
-- The career timeline is laid out like an edit, with tracks, clips and a playhead at today.
+- The career timeline is threads of light. A playhead sweeps to today and the threads draw behind it; pointing at one shows its details.
+- Dots that make letters and figures are evenly spaced, outline first. Random dots clump and read as TV static.
+- Check every change at 1536 x 730 as well: that is what a common Windows laptop shows.
 - Type is one family at medium weight. Size and brightness make the hierarchy, not boldness.
 
-**Build:** Vite, React, TypeScript, GSAP ScrollTrigger, one hand-written WebGL particle system (`src/field/`: 70,000 particles, 22,000 on phones), plain CSS. No backend. Without WebGL the name is plain white text and each project shows a flat diagram from `src/diagrams/`. Reduced motion shows the dust standing still.
+**Build:** Vite, React, TypeScript, GSAP ScrollTrigger, one hand-written WebGL particle system (`src/field/`: 60,000 particles, 20,000 on phones), plain CSS. No backend. Without WebGL the name is plain white text and each project shows a flat diagram from `src/diagrams/`. Reduced motion shows the dust standing still.

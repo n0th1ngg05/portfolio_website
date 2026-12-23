@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { Side } from '../content'
 import { clamp, mix, reducedMotion } from '../lib/motion'
 import { fragment, vertex } from './shader'
-import { makeShape, type Shape } from './shapes'
+import { LOOSE, makeShape, type Shape } from './shapes'
 
 /** Tells the stylesheet whether the dust is drawing things, so plain fallbacks can show if it isn't. */
 export const fieldWorks = (() => {
@@ -22,7 +22,7 @@ type Stop = {
   to: number
   glow: number
 }
-const GLOW: Record<string, number> = { dust: 0.2, kontrol: 0.42 }
+const GLOW: Record<string, number> = { dust: 0.09, kontrol: 0.42 }
 
 function compile(gl: WebGLRenderingContext) {
   const program = gl.createProgram()!
@@ -63,7 +63,7 @@ export function Field({ side }: { side: Side }) {
 
     const still = reducedMotion()
     const small = innerWidth < 760
-    const N = small ? 22000 : 70000
+    const N = small ? 20000 : 60000
     const u = (n: string) => gl.getUniformLocation(program, n)
     const loc = {
       res: u('uRes'), o0: u('uO0'), o1: u('uO1'), look: u('uLook'), mouse: u('uMouse'), blast: u('uBlast'), mix: u('uMix'),
@@ -80,7 +80,12 @@ export function Field({ side }: { side: Side }) {
       return b
     }
     const b = { p0: buffer('aP0', null), m0: buffer('aM0', null), p1: buffer('aP1', null), m1: buffer('aM1', null) }
-    buffer('aS', Float32Array.from({ length: N * 4 }, () => Math.random()))
+    // Four random numbers each. The fourth marks the loose ones, which come first (see makeShape).
+    const loose = Math.floor(N * LOOSE)
+    buffer('aS', Float32Array.from({ length: N * 4 }, (_, i) => {
+      const own = Math.floor(i / 4)
+      return i % 4 < 3 ? Math.random() : own < loose ? Math.random() * 0.083 : 0.084 + Math.random() * 0.9
+    }))
     const load = (slot: 0 | 1, s: Shape) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, slot ? b.p1 : b.p0)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.p)
