@@ -47,7 +47,10 @@ export const projects: Project[] = [
       'Transcripts, model output and synthesised voice stream back at the same time over one live connection. A coding agent plans, writes and checks longer jobs by itself.',
     ],
     stack: 'React, TypeScript, Node.js, Hono, tRPC, Drizzle, WebSockets, Python, ComfyUI',
-    links: [{ label: 'Code on GitHub', href: 'https://github.com/n0th1ngg05/n0th1ng-ai' }],
+    links: [
+      { label: 'Open the app (sign-in needed)', href: 'https://ai.nothingstudios.co.in' },
+      { label: 'Code on GitHub', href: 'https://github.com/n0th1ngg05/n0th1ng-ai' },
+    ],
   },
   {
     id: 'citiflow',
@@ -102,11 +105,20 @@ export const projects: Project[] = [
   },
 ]
 
-export const skills: { group: string; items: string }[] = [
-  { group: 'Languages', items: 'Python, TypeScript, JavaScript, Java, C++' },
-  { group: 'Backend and web', items: 'Node.js, React, Hono, tRPC, Flask, REST, WebSockets' },
-  { group: 'AI', items: 'LangChain, RAG, YOLOv8, OpenCV, Ollama, ComfyUI' },
-  { group: 'Systems', items: 'Distributed systems, networks, security, Docker, Linux' },
+/** Fields, named the way job posts name them, each with what he has actually used in it. Two columns on wide screens, read across. */
+export const skills: { field: string; with: string }[] = [
+  { field: 'Generative AI', with: 'LLM applications, RAG, LangChain, Ollama, OpenRouter, image and video generation with ComfyUI' },
+  { field: 'Agentic AI', with: 'Autonomous coding agents, tool calling, intent routing, multi‑step workflows' },
+  { field: 'Computer Vision and Machine Learning', with: 'YOLOv8 custom training, OpenCV, PyTorch, vision-language models, OCR, fuzzy logic' },
+  { field: 'Voice AI', with: 'Speech to text and text to speech with Whisper, Kokoro, XTTS and Piper, streamed live' },
+  { field: 'Full-Stack Development', with: 'React, TypeScript, Node.js, Hono, tRPC, Python, Flask, FastAPI, REST, WebSockets' },
+  { field: 'Distributed Systems', with: 'Master and worker clusters, job queues, multi-GPU inference, peer‑to‑peer mesh, blockchain ledgers' },
+  { field: 'Embedded Systems and IoT', with: 'ESP32, Arduino C++, LoRa, Wi-Fi devices, sensors, OLED displays, WLED' },
+  { field: 'Electronics and PCB Design', with: 'KiCad, circuit prototyping, PWM fan control, addressable LEDs, power supplies' },
+  { field: 'Rapid Prototyping and DIY', with: '3D-printed enclosures, breadboard builds, hardware teardowns, desk gadgets' },
+  { field: 'Cloud, DevOps and Security', with: 'Docker, Linux, Cloudflare, Netlify, PostgreSQL, Supabase, networking, access control' },
+  { field: 'Creative Technology', with: 'Live LED visuals, video production, DaVinci Resolve, Resolume Arena, Blender, Photoshop, Illustrator' },
+  { field: 'Programming Languages', with: 'Python, TypeScript, JavaScript, C++, Java, Rust, SQL' },
 ]
 
 /** The LED wall. `word` is what lights up; each cue has its own animation in LedWall.tsx, in this order. */

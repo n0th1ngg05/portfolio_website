@@ -105,7 +105,7 @@ export function Engineer() {
         <h2>What I work with</h2>
         <dl>
           {skills.map((s) => (
-            <div key={s.group}><dt>{s.group}</dt><dd>{s.items}</dd></div>
+            <div key={s.field}><dt>{s.field}</dt><dd>{s.with}</dd></div>
           ))}
         </dl>
       </div>

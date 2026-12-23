@@ -61,6 +61,8 @@ void main(){
   vec2 p = mix(a.xy, b.xy, e);
   float z = mix(a.z, b.z, e);
   float lum = mix(a.w*uG0, b.w*uG1, e);
+  // On phones the dust crosses the text on its way, so it dims until it arrives.
+  lum *= 1. - uSmall*.72*sin(3.14159*pow(uMix, .8));
   float tint = mix(fract(aP0.w), fract(aP1.w), e);
 
   float far = min(uRes.x, uRes.y);

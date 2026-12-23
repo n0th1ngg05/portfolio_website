@@ -215,10 +215,10 @@ h2 { font-size: clamp(2.5rem, 5.4vw, 5.2rem); line-height: 1; letter-spacing: -0
 .kontrol-note { margin-top: 2.2rem; font-size: 0.92rem; color: var(--soft); }
 
 .skills { padding-block: 14vh; }
-.skills dl { margin-top: 3.2rem; border-top: 1px solid var(--hair); }
-.skills dl div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.2rem clamp(32px, 6vw, 110px); padding: 1.4rem 0; border-bottom: 1px solid var(--hair); align-items: baseline; }
-.skills dt { color: var(--soft); }
-.skills dd { font-size: 1.35rem; line-height: 1.35; letter-spacing: -0.01em; }
+.skills dl { margin-top: 3.2rem; display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(32px, 6vw, 110px); }
+.skills dl div { padding: 1.5rem 0 1.7rem; border-top: 1px solid var(--hair); }
+.skills dt { font-size: clamp(1.3rem, 1.75vw, 1.7rem); line-height: 1.2; font-weight: 530; letter-spacing: -0.015em; }
+.skills dd { margin-top: 0.55rem; max-width: 31rem; color: var(--soft); text-wrap: pretty; }
 
 /* Creator */
 .show { height: 420vh; }
@@ -295,7 +295,7 @@ h2 { font-size: clamp(2.5rem, 5.4vw, 5.2rem); line-height: 1; letter-spacing: -0
   .scene-ai .tag { font-size: 0.86rem; }
   .scene-ai .tag:not(.tag-mid) { width: 26%; white-space: normal; }
   .scene-ai .tag small { display: none; }
-  .skills dl div, .studio, .show-info { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+  .studio, .show-info { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
   .studio { gap: 2rem; }
   .show-info { min-height: 15rem; gap: 18px; align-content: start; }
   .editor { display: none; }
@@ -309,13 +309,23 @@ h2 { font-size: clamp(2.5rem, 5.4vw, 5.2rem); line-height: 1; letter-spacing: -0
   .controls { flex-direction: column; align-items: stretch; gap: 4cqw; }
   .keys button { flex: 1; min-width: 0; height: 46px; font-size: 13px; }
 }
+@media (max-width: 640px) {
+  .skills dl { grid-template-columns: minmax(0, 1fr); }
+  .skills dl div { padding: 1.15rem 0 1.25rem; }
+}
 @media (max-width: 560px) {
   .dock { width: 206px; height: 44px; }
   .topbar nav a:nth-child(-n + 2) { display: none; }
+  .topbar nav { gap: 14px; }
   .hero { padding-top: 112px; }
   .cues button { padding: 0 15px; font-size: 0.92rem; }
   .card { border-radius: 22px; }
   .ledwall { border-radius: 18px; }
+}
+@media (max-width: 380px) {
+  .dock { width: 180px; }
+  .dock button { font-size: 0.86rem; }
+  .topbar nav { font-size: 0.86rem; gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
